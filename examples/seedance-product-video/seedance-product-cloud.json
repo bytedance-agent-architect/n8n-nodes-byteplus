@@ -1,0 +1,884 @@
+{
+  "name": "Animate a product photo and recover long video jobs with BytePlus Seedance",
+  "nodes": [
+    {
+      "name": "Submit a product photo",
+      "id": "65171db6-84d0-4489-b7d6-112e3f6ab21b",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.4,
+      "position": [
+        -848,
+        64
+      ],
+      "parameters": {
+        "authentication": "basicAuth",
+        "formTitle": "Animate a product photo",
+        "formDescription": "One silent 6-second shot at 720p with Seedance 2.5 Flash. A new clip sends your photo and direction to BytePlus and may incur a charge. To check a previous task, enter only its ID.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "What would you like to do?",
+              "fieldName": "intent",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Create one clip (uses credits)"
+                  },
+                  {
+                    "option": "Check an existing task"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Product photo for a new clip  ·  JPG or PNG, up to 8 MiB",
+              "fieldName": "photo",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".jpg,.jpeg,.png"
+            },
+            {
+              "fieldLabel": "Camera movement",
+              "fieldName": "camera",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Slow push in"
+                  },
+                  {
+                    "option": "Gentle side glide"
+                  },
+                  {
+                    "option": "Locked camera"
+                  }
+                ]
+              },
+              "defaultValue": "Slow push in"
+            },
+            {
+              "fieldLabel": "One visible action  ·  optional, up to 320 characters",
+              "fieldName": "movement",
+              "fieldType": "textarea",
+              "placeholder": "For a kettle, try a wisp of steam curling upward from the spout. Leave blank for a gentle shift in light."
+            },
+            {
+              "fieldLabel": "Task ID  ·  only for checking an existing clip",
+              "fieldName": "resumeId",
+              "fieldType": "text",
+              "placeholder": "cgt-…"
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "buttonLabel": "Continue",
+          "useWorkflowTimezone": true,
+          "appendAttribution": false,
+          "customCss": ":root{--font-family:Inter,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;--color-background:#edf2ef;--color-card-bg:#fffefa;--color-label:#183d35;--color-header:#10392d;--color-header-subtext:#47655c;--color-html-text:#355c50;--color-link:#12644e;--color-html-link:#12644e;--color-input-text:#163f33;--color-card-border:#d1e1d9;--color-focus-border:#1d755b;--color-input-border:#c3d4c9;--color-submit-btn-bg:#13533e;--color-submit-btn-text:#fffcf3;--color-required:#a4572e;--border-radius-card:18px;--border-radius-input:9px;--container-width:550px;--font-size-header:26px;--font-size-label:14px;--font-size-paragraph:15px;--card-padding:30px;--padding-card:30px;--padding-container-top:28px;--submit-btn-height:48px;--box-shadow-card:0 14px 42px rgba(18,65,48,.07)}video{display:block;width:100%;max-height:60vh;object-fit:contain;background:#092e24;border-radius:12px;margin:14px auto}code{overflow-wrap:anywhere;font-size:14px}p{line-height:1.55}a{text-decoration:underline}"
+        }
+      },
+      "webhookId": "c0b8f404-4360-4f63-b7bf-850c9db2a824"
+    },
+    {
+      "name": "New clip or task ID?",
+      "id": "557bf317-5bd7-4563-b58f-63fd291fe143",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -592,
+        32
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ee831148-409b-45ca-ba8a-ff246d7208d4",
+                    "leftValue": "={{ $json.intent === \"Create one clip (uses credits)\" && !($json.resumeId ?? '').trim() && !!$binary?.photo && Object.keys($binary ?? {}).length === 1 && ['image/jpeg','image/png'].includes($binary.photo.mimeType) && $json.photo?.size > 0 && $json.photo.size <= 8388608 && ($json.movement ?? '').trim().length <= 320 && [\"Slow push in\",\"Gentle side glide\",\"Locked camera\",\"\"].includes($json.camera ?? '') }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Create"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ce82d1e6-e92e-4937-b3ee-db497d2ca4ad",
+                    "leftValue": "={{ $json.intent === \"Check an existing task\" && !$binary?.photo && /^cgt-[A-Za-z0-9_-]{4,112}$/.test(($json.resumeId ?? '').trim()) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Check"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Fix input"
+        }
+      }
+    },
+    {
+      "name": "Explain the input rules",
+      "id": "9a6fa5a5-ef6d-4105-b302-67e2ae20f1a8",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.4,
+      "position": [
+        -560,
+        432
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Check your photo or task ID",
+        "completionMessage": "No video request was sent. For a new clip, attach one JPG or PNG up to 8 MiB and leave Task ID empty. Use up to 320 characters for the action. To check a clip, choose Check an existing task, leave the photo empty and enter its cgt- ID.",
+        "options": {
+          "customCss": ":root{--font-family:Inter,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;--color-background:#edf2ef;--color-card-bg:#fffefa;--color-label:#183d35;--color-header:#10392d;--color-header-subtext:#47655c;--color-html-text:#355c50;--color-link:#12644e;--color-html-link:#12644e;--color-input-text:#163f33;--color-card-border:#d1e1d9;--color-focus-border:#1d755b;--color-input-border:#c3d4c9;--color-submit-btn-bg:#13533e;--color-submit-btn-text:#fffcf3;--color-required:#a4572e;--border-radius-card:18px;--border-radius-input:9px;--container-width:550px;--font-size-header:26px;--font-size-label:14px;--font-size-paragraph:15px;--card-padding:30px;--padding-card:30px;--padding-container-top:28px;--submit-btn-height:48px;--box-shadow-card:0 14px 42px rgba(18,65,48,.07)}video{display:block;width:100%;max-height:60vh;object-fit:contain;background:#092e24;border-radius:12px;margin:14px auto}code{overflow-wrap:anywhere;font-size:14px}p{line-height:1.55}a{text-decoration:underline}"
+        }
+      },
+      "webhookId": "51516afa-d82a-4c12-bb4a-74f27ebca929"
+    },
+    {
+      "name": "Read the first frame",
+      "id": "1f9289a0-a135-4abc-bf01-3c1788dd9191",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        -160
+      ],
+      "parameters": {
+        "operation": "binaryToPropery",
+        "binaryPropertyName": "photo",
+        "destinationKey": "frame",
+        "options": {
+          "keepSource": "json"
+        }
+      }
+    },
+    {
+      "name": "Create one video",
+      "id": "98629946-d591-4aa2-ba2d-ac3759b9f139",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        -160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "bytePlusApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ model: 'dreamina-seedance-2-5-flash-261115', content: [{type:'text', text: 'Use the supplied photo as the exact first frame of a six-second silent product film. A single continuous, photoreal tabletop shot. Preserve the product shape, surface finish, colors, graphics and surroundings. Keep the entire product in frame. Start at rest. ' + ($json.camera === 'Gentle side glide' ? 'Track a few centimeters sideways with restrained natural parallax.' : $json.camera === 'Locked camera' ? 'Lock the camera to a tripod.' : 'Ease into a very slow optical push in of about five percent.') + ' ' + (($json.movement ?? '').trim() || 'Let soft reflected light travel slowly across the product surface. Keep the object still.') + ' Let the motion develop in the middle four seconds. Ease to a clean, stable hero frame for the final second. No cuts, people, extra props, generated words or graphic overlays.'}, {type:'image_url', role:'first_frame', image_url:{url:'data:'+$json.photo.mimetype+';base64,'+$json.frame} }], duration:6, resolution:'720p', ratio:'adaptive', generate_audio:false, watermark:true, output_format:'mp4' }) }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 35000
+        }
+      },
+      "retryOnFail": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Keep the task ID",
+      "id": "455a6eeb-acac-46b0-b805-402052ed3200",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        256,
+        48
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d10e4380-d61a-4022-b7c6-ab818e034047",
+              "name": "startedAt",
+              "type": "string",
+              "value": "={{ String($now.toMillis()) }}"
+            },
+            {
+              "id": "b05b77fa-1c98-4e56-b497-1665f70edfc8",
+              "name": "taskId",
+              "type": "string",
+              "value": "={{ $json.error ? '' : String($json.resumeId || $json.taskId || $json.task_id || $json.id || '').trim() }}"
+            }
+          ]
+        },
+        "options": {
+          "stripBinary": true
+        }
+      }
+    },
+    {
+      "name": "Task ID received?",
+      "id": "a56e8b15-6202-49ac-b0bc-807d6c0e90f6",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        48
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "68518b0d-d922-4746-b26f-d1b694f3412b",
+              "leftValue": "={{ /^cgt-[A-Za-z0-9_-]{4,112}$/.test($json.taskId) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Avoid a second charge",
+      "id": "16cdf64c-2ce6-4340-bf94-a79fb4825c0e",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.4,
+      "position": [
+        488,
+        432
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "No task ID was confirmed",
+        "completionMessage": "Check Create one video in the n8n execution and look for a task in your BytePlus account before trying again. If the request was accepted, select Check an existing task and paste that ID. The workflow did not retry the request.",
+        "options": {
+          "customCss": ":root{--font-family:Inter,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;--color-background:#edf2ef;--color-card-bg:#fffefa;--color-label:#183d35;--color-header:#10392d;--color-header-subtext:#47655c;--color-html-text:#355c50;--color-link:#12644e;--color-html-link:#12644e;--color-input-text:#163f33;--color-card-border:#d1e1d9;--color-focus-border:#1d755b;--color-input-border:#c3d4c9;--color-submit-btn-bg:#13533e;--color-submit-btn-text:#fffcf3;--color-required:#a4572e;--border-radius-card:18px;--border-radius-input:9px;--container-width:550px;--font-size-header:26px;--font-size-label:14px;--font-size-paragraph:15px;--card-padding:30px;--padding-card:30px;--padding-container-top:28px;--submit-btn-height:48px;--box-shadow-card:0 14px 42px rgba(18,65,48,.07)}video{display:block;width:100%;max-height:60vh;object-fit:contain;background:#092e24;border-radius:12px;margin:14px auto}code{overflow-wrap:anywhere;font-size:14px}p{line-height:1.55}a{text-decoration:underline}"
+        }
+      },
+      "webhookId": "ab8ad667-7447-477c-ba9d-e16774a9e746"
+    },
+    {
+      "name": "Check the same task",
+      "id": "9c580ec1-121b-4e59-b563-21249aa499c7",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        -96
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks/' + $('Keep the task ID').first().json.taskId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "bytePlusApi",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "retryOnFail": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Is the clip ready?",
+      "id": "19a91bf9-ec02-4a93-b277-32d6b0b16b81",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1056,
+        -112
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cbfa3b20-0712-4520-b88b-179eff80f559",
+                    "leftValue": "={{ !$json.error && (!$json.id || $json.id === $('Keep the task ID').first().json.taskId) && (!$json.task_id || $json.task_id === $('Keep the task ID').first().json.taskId) && ['completed','succeeded','success','done'].includes(String($json.status ?? $json.task_status ?? $json.state ?? '').toLowerCase()) && /^https:\\/\\/[a-z0-9.-]+\\.(?:bytepluses\\.com|byteplus\\.com|volces\\.com|ibytedtos\\.com|bytepluscdn\\.com|volccdn\\.com)\\/[^\\s<>\"'\\\\]+$/i.test(($json.content?.video_url ?? '')) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ready"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a145bf0f-3d32-4649-bacb-be3bca98587f",
+                    "leftValue": "={{ !$json.error && (!$json.id || $json.id === $('Keep the task ID').first().json.taskId) && (!$json.task_id || $json.task_id === $('Keep the task ID').first().json.taskId) && ['running','queued','processing','pending','in_progress'].includes(String($json.status ?? $json.task_status ?? $json.state ?? '').toLowerCase()) && $runIndex < 12 && ($now.toMillis() - Number($('Keep the task ID').first().json.startedAt)) < 825000 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Wait"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Stopped"
+        }
+      }
+    },
+    {
+      "name": "Pause between checks",
+      "id": "47f5c80e-321d-4923-b0f7-ad4486d1222c",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        816,
+        100
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $runIndex === 0 ? 15 : 75 }}",
+        "unit": "seconds"
+      },
+      "notesInFlow": true,
+      "notes": "15 s first, then 75 s",
+      "webhookId": "5e7249ae-f3ae-4429-b8ed-489de3825dae"
+    },
+    {
+      "name": "Show the task receipt",
+      "id": "825b71af-629a-41d8-b187-9c6b0842b5d2",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.4,
+      "position": [
+        1088,
+        432
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ !$json.error && (!$json.id || $json.id === $('Keep the task ID').first().json.taskId) && (!$json.task_id || $json.task_id === $('Keep the task ID').first().json.taskId) && ['running','queued','processing','pending','in_progress'].includes(String($json.status ?? $json.task_status ?? $json.state ?? '').toLowerCase()) ? 'Your clip is still rendering' : (['failed','error','cancelled','canceled','expired'].includes(String($json.status ?? $json.task_status ?? $json.state ?? '').toLowerCase()) || / (?:failed|expired|cancelled|canceled)(?:[. :]|$)/i.test(String($json.error ?? '')) ? 'The video task stopped' : 'Check the existing task') }}",
+        "completionMessage": "={{ (!$json.error && (!$json.id || $json.id === $('Keep the task ID').first().json.taskId) && (!$json.task_id || $json.task_id === $('Keep the task ID').first().json.taskId) && ['running','queued','processing','pending','in_progress'].includes(String($json.status ?? $json.task_status ?? $json.state ?? '').toLowerCase()) ? 'Copy this ID. Open the form again, select Check an existing task and enter the ID without a photo. You can do this while the clip is rendering.' : (['failed','error','cancelled','canceled','expired'].includes(String($json.status ?? $json.task_status ?? $json.state ?? '').toLowerCase()) || / (?:failed|expired|cancelled|canceled)(?:[. :]|$)/i.test(String($json.error ?? '')) ? 'Review this task in ModelArk. A failed, cancelled or expired task cannot be restarted by a status check. No replacement was submitted.' : 'Check the saved task in ModelArk and verify your access. Use Check an existing task to try the same ID again. No replacement was submitted.')) + '<p>Task ID</p><code>' + $('Keep the task ID').first().json.taskId + '</code>' }}",
+        "options": {
+          "customCss": ":root{--font-family:Inter,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;--color-background:#edf2ef;--color-card-bg:#fffefa;--color-label:#183d35;--color-header:#10392d;--color-header-subtext:#47655c;--color-html-text:#355c50;--color-link:#12644e;--color-html-link:#12644e;--color-input-text:#163f33;--color-card-border:#d1e1d9;--color-focus-border:#1d755b;--color-input-border:#c3d4c9;--color-submit-btn-bg:#13533e;--color-submit-btn-text:#fffcf3;--color-required:#a4572e;--border-radius-card:18px;--border-radius-input:9px;--container-width:550px;--font-size-header:26px;--font-size-label:14px;--font-size-paragraph:15px;--card-padding:30px;--padding-card:30px;--padding-container-top:28px;--submit-btn-height:48px;--box-shadow-card:0 14px 42px rgba(18,65,48,.07)}video{display:block;width:100%;max-height:60vh;object-fit:contain;background:#092e24;border-radius:12px;margin:14px auto}code{overflow-wrap:anywhere;font-size:14px}p{line-height:1.55}a{text-decoration:underline}"
+        }
+      },
+      "webhookId": "a0345ad1-4fa3-47e9-b6cd-77aef3610cf0"
+    },
+    {
+      "name": "Download the MP4",
+      "id": "5e0519db-d045-4fbd-b9db-dbe489fff405",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1424,
+        -176
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($json.content?.video_url ?? '') }}",
+        "authentication": "none",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 35000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "video"
+            }
+          }
+        }
+      },
+      "retryOnFail": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Video file received?",
+      "id": "e56d8948-0a51-4e5d-b707-8174d654dd75",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        -176
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2265e381-6811-428c-bb55-4e71f28d80d3",
+              "leftValue": "={{ !!$binary?.video && /^video\\/mp4$|^application\\/(?:octet-stream|mp4)$/i.test($binary.video.mimeType ?? '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Recover the download",
+      "id": "7c4650c8-1724-4ee1-bb2d-6fd60bad665e",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.4,
+      "position": [
+        1808,
+        208
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "The clip is ready but the file could not be saved",
+        "completionMessage": "={{ 'Check this ID again to retry the download. Look in ModelArk if the link has expired. Do not create a second clip.' + '<p>Task ID</p><code>' + $('Keep the task ID').first().json.taskId + '</code>' }}",
+        "options": {
+          "customCss": ":root{--font-family:Inter,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;--color-background:#edf2ef;--color-card-bg:#fffefa;--color-label:#183d35;--color-header:#10392d;--color-header-subtext:#47655c;--color-html-text:#355c50;--color-link:#12644e;--color-html-link:#12644e;--color-input-text:#163f33;--color-card-border:#d1e1d9;--color-focus-border:#1d755b;--color-input-border:#c3d4c9;--color-submit-btn-bg:#13533e;--color-submit-btn-text:#fffcf3;--color-required:#a4572e;--border-radius-card:18px;--border-radius-input:9px;--container-width:550px;--font-size-header:26px;--font-size-label:14px;--font-size-paragraph:15px;--card-padding:30px;--padding-card:30px;--padding-container-top:28px;--submit-btn-height:48px;--box-shadow-card:0 14px 42px rgba(18,65,48,.07)}video{display:block;width:100%;max-height:60vh;object-fit:contain;background:#092e24;border-radius:12px;margin:14px auto}code{overflow-wrap:anywhere;font-size:14px}p{line-height:1.55}a{text-decoration:underline}"
+        }
+      },
+      "webhookId": "7a9e0275-5832-4e46-b238-60b0756a10f5"
+    },
+    {
+      "name": "Preview the clip",
+      "id": "a3b21633-89f9-4a24-b8d5-801e5f446c3f",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.4,
+      "position": [
+        1936,
+        -192
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Your video is ready",
+        "completionMessage": "={{ '<video controls muted width=\"100%\"><source src=\"' + $('Check the same task').last().json.content.video_url.replaceAll('&','&amp;') + '\" type=\"video/mp4\"></video><p><a href=\"' + $('Check the same task').last().json.content.video_url.replaceAll('&','&amp;') + '\" rel=\"noreferrer noopener\" target=\"_blank\">Open the MP4</a> and save it before the link expires.</p><p>You can also download Binary → video from the Download the MP4 node in n8n. Review the motion and product details before sharing.</p>' + '<p>Task ID</p><code>' + $('Keep the task ID').first().json.taskId + '</code>' }}",
+        "options": {
+          "customCss": ":root{--font-family:Inter,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;--color-background:#edf2ef;--color-card-bg:#fffefa;--color-label:#183d35;--color-header:#10392d;--color-header-subtext:#47655c;--color-html-text:#355c50;--color-link:#12644e;--color-html-link:#12644e;--color-input-text:#163f33;--color-card-border:#d1e1d9;--color-focus-border:#1d755b;--color-input-border:#c3d4c9;--color-submit-btn-bg:#13533e;--color-submit-btn-text:#fffcf3;--color-required:#a4572e;--border-radius-card:18px;--border-radius-input:9px;--container-width:550px;--font-size-header:26px;--font-size-label:14px;--font-size-paragraph:15px;--card-padding:30px;--padding-card:30px;--padding-container-top:28px;--submit-btn-height:48px;--box-shadow-card:0 14px 42px rgba(18,65,48,.07)}video{display:block;width:100%;max-height:60vh;object-fit:contain;background:#092e24;border-radius:12px;margin:14px auto}code{overflow-wrap:anywhere;font-size:14px}p{line-height:1.55}a{text-decoration:underline}"
+        }
+      },
+      "webhookId": "cd509f40-f3d5-4d6d-bd48-5105814b6a4a"
+    },
+    {
+      "name": "Start here",
+      "id": "04dd6914-d56d-4e20-b5d2-5f6df1d8b2c4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1600,
+        -448
+      ],
+      "parameters": {
+        "content": "## Turn one photo into a six-second clip\n\n### How it works\nUpload one product photo and choose a camera move. Seedance 2.5 Flash uses the photo as the first frame. Open the result page to watch a silent MP4. Use the task ID to check an existing clip without paying for another render.\n\n### Setup\n1. Ask the workspace owner to [install BytePlus](https://n8n.io/integrations/byteplus/). This edition uses the BytePlus API credential supplied by n8n-nodes-byteplus 0.2.1 with two HTTP Request nodes. Its fixed host is Asia Pacific.\n2. Select the same Asia Pacific BytePlus API credential in **Create one video** and **Check the same task**. Enable Seedance 2.5 Flash in ModelArk.\n3. Set a private Basic Auth login in **Submit a product photo**. Keep access to yourself. Each new clip can cost credits. Photos and directions go to BytePlus.\n4. Click **Execute workflow**. Use an image you have permission to share. Keep the form open while rendering.\n\n### Customize\nTry a side glide or describe one visible action. Check the product before sharing. Download the MP4 while its temporary link works.",
+        "width": 576,
+        "height": 1104,
+        "color": 1
+      }
+    },
+    {
+      "name": "Photo or receipt",
+      "id": "f055195b-f88d-4802-bb57-3dcd3b8a79d6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        -208
+      ],
+      "parameters": {
+        "content": "## 1. Choose a path\nCreate one clip from a JPG or PNG. To recover a job, leave the photo empty and paste its task ID. A mismatched pair stops here.",
+        "width": 528,
+        "height": 512,
+        "color": 7
+      }
+    },
+    {
+      "name": "One billable submission",
+      "id": "6bf4fee3-7ca2-4df2-ba4b-41261792057f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        -432
+      ],
+      "parameters": {
+        "content": "## 2. Submit once\nEncode the upload and send the first frame to the fixed ModelArk API. No automatic retries.",
+        "width": 512,
+        "height": 432,
+        "color": 7
+      }
+    },
+    {
+      "name": "Input help",
+      "id": "c7cfc774-4a46-490c-b59a-47f5b05a7dd2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        304
+      ],
+      "parameters": {
+        "content": "### Correct the input\nNo request goes to BytePlus on this path.",
+        "width": 528,
+        "height": 352,
+        "color": 7
+      }
+    },
+    {
+      "name": "Save the receipt",
+      "id": "f9b81b52-1121-4241-b0ae-2b34b06732a2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        208,
+        -208
+      ],
+      "parameters": {
+        "content": "## 3. Keep the receipt\n**Check** skips generation. Both paths save one ID for the rest of this run. Copy it from this step if the form closes.",
+        "width": 464,
+        "height": 512,
+        "color": 7
+      }
+    },
+    {
+      "name": "Submission help",
+      "id": "4aebc318-90b3-430f-b076-a8a828ad8482",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        208,
+        304
+      ],
+      "parameters": {
+        "content": "### Missing receipt\nCheck ModelArk before trying to generate again.",
+        "width": 464,
+        "height": 352,
+        "color": 7
+      }
+    },
+    {
+      "name": "A bounded polling loop",
+      "id": "3e0edb52-1fd0-4df0-bf70-c2a2f57b21ee",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        -432
+      ],
+      "parameters": {
+        "content": "## 4. Check progress\nCheck immediately, then after 15 seconds and every 75 seconds. A maximum of 13 checks keeps this loop to about 15 minutes. It never returns to the creation step.",
+        "width": 544,
+        "height": 736,
+        "color": 7
+      }
+    },
+    {
+      "name": "Status help",
+      "id": "57cbe34f-2e63-4b5e-b72a-55bebc663af2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        304
+      ],
+      "parameters": {
+        "content": "### Waiting or stopped\nKeep the ID and follow the result page instructions.",
+        "width": 544,
+        "height": 352,
+        "color": 7
+      }
+    },
+    {
+      "name": "Keep a local copy",
+      "id": "5b64b3b6-3788-4c36-b882-f69adb5fa5ae",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        -432
+      ],
+      "parameters": {
+        "content": "## 5. Preview and save\nThe download uses the temporary media URL without your API credential. Watch the clip on the final page or save **Binary → video** from **Download the MP4** while the execution is still available.",
+        "width": 864,
+        "height": 432,
+        "color": 7
+      }
+    },
+    {
+      "name": "Download help",
+      "id": "5a5552dd-bb10-4582-b516-b6563721ae01",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        64
+      ],
+      "parameters": {
+        "content": "### Retry just the download\nUse the same task ID to fetch the result again.",
+        "width": 496,
+        "height": 368,
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "Submit a product photo": {
+      "main": [
+        [
+          {
+            "node": "New clip or task ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New clip or task ID?": {
+      "main": [
+        [
+          {
+            "node": "Read the first frame",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep the task ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Explain the input rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the first frame": {
+      "main": [
+        [
+          {
+            "node": "Create one video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create one video": {
+      "main": [
+        [
+          {
+            "node": "Keep the task ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep the task ID": {
+      "main": [
+        [
+          {
+            "node": "Task ID received?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Task ID received?": {
+      "main": [
+        [
+          {
+            "node": "Check the same task",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avoid a second charge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the same task": {
+      "main": [
+        [
+          {
+            "node": "Is the clip ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is the clip ready?": {
+      "main": [
+        [
+          {
+            "node": "Download the MP4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pause between checks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show the task receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause between checks": {
+      "main": [
+        [
+          {
+            "node": "Check the same task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download the MP4": {
+      "main": [
+        [
+          {
+            "node": "Video file received?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video file received?": {
+      "main": [
+        [
+          {
+            "node": "Preview the clip",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recover the download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "executionTimeout": 1200
+  },
+  "pinData": {}
+}

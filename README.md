@@ -15,6 +15,17 @@ For a published release on a self-hosted n8n instance, open **Settings → Commu
 
 Keep keys in the credential store. A workflow's execution history may contain prompts, generated media, signed download URLs and raw model responses.
 
+### Turn a product photo into a six-second video
+
+Upload a JPG or PNG, choose a camera move and describe one action. Seedance 2.5 Flash uses the photo as the first frame of a silent clip. Preview and download the MP4 in the form. If you close the form, use **Check an existing task** with the original task ID to retrieve the result without submitting another render.
+
+Download the JSON for the BytePlus package installed in your workspace, then use **Import JSON** or **Import from File** in n8n.
+
+- [0.3.1 native workflow](https://github.com/bytedance-agent-architect/n8n-nodes-byteplus/raw/refs/heads/main/examples/seedance-product-video/seedance-product-native.json) uses **Generate Video** and **Get Task**.
+- [0.2.1 compatibility workflow](https://github.com/bytedance-agent-architect/n8n-nodes-byteplus/raw/refs/heads/main/examples/seedance-product-video/seedance-product-cloud.json) uses the BytePlus credential with HTTP Request nodes for workspaces still on 0.2.1.
+
+Follow the [setup guide and canvas screenshots](https://github.com/bytedance-agent-architect/n8n-nodes-byteplus/tree/main/examples/seedance-product-video). Both versions require a private form login and an Asia Pacific ModelArk credential with Seedance 2.5 Flash access. Each new clip may incur charges.
+
 ### Try a product concept image
 
 Download the [three-step Seedream workflow](https://github.com/bytedance-agent-architect/n8n-nodes-byteplus/raw/refs/heads/main/examples/seedream-product-concept.json) and select **Import from File** in a new workflow. The example uses the original version of the BytePlus node so it also works with package 0.2.1. It contains no API key or schedule.
