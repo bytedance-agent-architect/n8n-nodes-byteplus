@@ -4,20 +4,33 @@ import type {
 	ICredentialType,
 	INodeProperties,
 } from 'n8n-workflow';
+import { apHost, euHost } from '../nodes/BytePlus/regions';
 
-const REGISTRATION_URL =
-	'https://console.byteplus.com/ark/region:ark+ap-southeast-1/apiKey?utm_source=SFCRM&utm_content=b2d82df4-9f02-18e6-9df7-508434916e62';
+const SALES_INVITATION = 'utm_source=SFCRM&utm_content=8a45f4d6-85ff-e67d-2f68-dd2be72ea3a5';
+const REGISTRATION_URL = `https://console.byteplus.com/auth/signup/?${SALES_INVITATION}`;
+const API_KEYS_URL = `https://console.byteplus.com/ark/region:ap-southeast-1/apiKey?${SALES_INVITATION}`;
 
 export class BytePlusApi implements ICredentialType {
 	name = 'bytePlusApi';
 	displayName = 'BytePlus API';
-	documentationUrl = 'https://docs.byteplus.com/en/docs';
+	documentationUrl = 'https://docs.byteplus.com/en/docs/modelark/api-key';
 	properties: INodeProperties[] = [
 		{
-			displayName: `Need an API key? <a href="${REGISTRATION_URL}" target="_blank">Create one in BytePlus ARK Console</a>`,
+			displayName: `New to BytePlus? <a href="${REGISTRATION_URL}" target="_blank" rel="noopener noreferrer">Sign up for BytePlus</a>. Already registered? <a href="${API_KEYS_URL}" target="_blank" rel="noopener noreferrer">Open ModelArk API keys</a>.`,
 			name: 'registrationNotice',
 			type: 'notice',
 			default: '',
+		},
+		{
+			displayName: 'Region',
+			name: 'region',
+			type: 'options',
+			options: [
+				{ name: 'Asia Pacific (Johor)', value: 'ap-southeast-1' },
+				{ name: 'Europe (Dublin)', value: 'eu-west-1' },
+			],
+			default: 'ap-southeast-1',
+			description: 'Use the region where you created the API key and enabled the model',
 		},
 		{
 			displayName: 'API Key',
@@ -44,7 +57,7 @@ export class BytePlusApi implements ICredentialType {
 
 	test: ICredentialTestRequest = {
 		request: {
-			baseURL: 'https://ark.ap-southeast.bytepluses.com',
+			baseURL: `={{$credentials.region === "eu-west-1" ? "${euHost}" : "${apHost}"}}`,
 			url: '/api/v3/models',
 			method: 'GET',
 		},

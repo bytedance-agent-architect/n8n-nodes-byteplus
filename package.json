@@ -1,11 +1,16 @@
 {
   "name": "n8n-nodes-byteplus",
-  "version": "0.2.1",
-  "description": "n8n community node for BytePlus AI services (Image Generation, Video Generation, Text Generation)",
+  "version": "0.3.0",
+  "description": "BytePlus ModelArk for n8n. Generate text, images, video, audio and 3D models, create multimodal embeddings and discover available models.",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
     "byteplus",
+    "modelark",
+    "audio-generation",
+    "3d-generation",
+    "seed3d",
+    "embeddings",
     "ai",
     "image-generation",
     "video-generation",
@@ -26,10 +31,11 @@
   "scripts": {
     "build": "tsc && gulp build:icons",
     "dev": "tsc --watch",
-    "format": "prettier nodes credentials --write",
+    "format": "prettier --write --print-width 105 \"nodes/**/*.ts\" \"test/*.cjs\" && prettier --write --use-tabs --single-quote --print-width 105 \"credentials/**/*.ts\"",
     "lint": "eslint \"nodes/**/*.ts\" \"credentials/**/*.ts\"",
     "lintfix": "eslint \"nodes/**/*.ts\" \"credentials/**/*.ts\" --fix",
     "prepublishOnly": "npm run build",
+    "test": "npm run build && node --test test/*.test.cjs",
     "typecheck": "tsc --noEmit"
   },
   "files": [

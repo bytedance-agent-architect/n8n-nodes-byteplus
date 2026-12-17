@@ -1,19 +1,22 @@
 {
 	"node": "n8n-nodes-byteplus.bytePlus",
-	"nodeVersion": "1.0",
+	"nodeVersion": "2.0",
 	"codexVersion": "1.0",
 	"categories": ["AI", "Marketing & Content"],
+	"subcategories": {
+		"AI": ["Agents", "Miscellaneous", "Root Nodes"]
+	},
 	"resources": {
 		"primaryDocumentation": [
 			{
-				"url": "https://docs.byteplus.com/en/docs"
+				"url": "https://docs.byteplus.com/en/docs/modelark/model-list"
 			}
 		],
 		"credentialDocumentation": [
 			{
-				"url": "https://docs.byteplus.com/en/docs"
+				"url": "https://docs.byteplus.com/en/docs/modelark/api-key"
 			}
 		]
 	},
-	"alias": ["byteplus", "seedream", "seedance", "image", "video", "ai"]
+	"alias": ["byteplus", "modelark", "seedream", "seedance", "seed3d", "dola", "deepseek", "glm", "skylark", "image", "video", "audio", "3d", "embedding", "translation", "ai"]
 }

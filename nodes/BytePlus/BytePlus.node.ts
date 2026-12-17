@@ -6,9 +6,17 @@ import type {
 } from "n8n-workflow";
 import { NodeConnectionTypes } from "n8n-workflow";
 
+import * as audio from "./actions/Audio";
+import * as embedding from "./actions/Embedding";
 import * as image from "./actions/Image";
-import * as video from "./actions/Video";
 import * as text from "./actions/Text";
+import * as threeD from "./actions/ThreeD";
+import * as video from "./actions/Video";
+import { operations } from "./fields";
+import { getModels, listModels, type Resource } from "./models";
+import { invalid } from "./transport";
+
+const resources = { audio, embedding, image, text, threeD, video };
 
 export class BytePlus implements INodeType {
   description: INodeTypeDescription = {
@@ -16,13 +24,11 @@ export class BytePlus implements INodeType {
     name: "bytePlus",
     icon: "file:byteplus.svg",
     group: ["transform"],
-    version: 1,
+    version: [1, 2],
+    defaultVersion: 2,
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-    description:
-      "BytePlus AI Services - Image Generation, Video Generation, and Text Generation",
-    defaults: {
-      name: "BytePlus",
-    },
+    description: "Generate text, images, videos, audio, 3D models and embeddings with BytePlus ModelArk",
+    defaults: { name: "BytePlus" },
     // eslint-disable-next-line n8n-nodes-base/node-class-description-inputs-wrong-regular-node
     inputs: [NodeConnectionTypes.Main],
     // eslint-disable-next-line n8n-nodes-base/node-class-description-outputs-wrong
@@ -31,6 +37,7 @@ export class BytePlus implements INodeType {
       {
         name: "bytePlusApi",
         required: true,
+        displayOptions: { hide: { operation: ["prepareSeed3D"] } },
       },
     ],
     properties: [
@@ -41,84 +48,66 @@ export class BytePlus implements INodeType {
         noDataExpression: true,
         options: [
           {
-            name: "Image",
-            value: "image",
-            description: "Generate an image",
+            name: "3D Model",
+            value: "threeD",
+            description: "Generate a model, check a task or prepare a Seed3D Studio job",
           },
           {
-            name: "Video",
-            value: "video",
-            description: "Generate a video",
+            name: "Audio",
+            value: "audio",
+            description: "Generate audio, separate tracks or dub a video",
           },
+          { name: "Embedding", value: "embedding", description: "Create a multimodal embedding" },
+          { name: "Image", value: "image", description: "Generate, edit or decompose an image" },
+          { name: "Model", value: "model", description: "List models visible to your API key" },
           {
             name: "Text",
             value: "text",
-            description: "Message a model",
+            description: "Message a model, continue a conversation or translate text",
           },
+          { name: "Video", value: "video", description: "Generate a video or check a task" },
         ],
         default: "text",
       },
-      // Image operations
-      ...image.description,
-      // Text operations
-      ...text.description,
-      // Video operations
-      ...video.description,
+      ...Object.values(resources).flatMap((resource) => resource.description),
+      operations("model", [
+        {
+          name: "List Models",
+          value: "listModels",
+          description: "Get model IDs, lifecycle status and capabilities",
+          action: "List models",
+        },
+      ]),
     ],
   };
 
+  methods = { loadOptions: { getModels } };
+
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
     const items = this.getInputData();
-    const returnData: INodeExecutionData[] = [];
-    const resource = this.getNodeParameter("resource", 0) as string;
+    const result: INodeExecutionData[] = [];
+    const resource = this.getNodeParameter("resource", 0) as Resource | "model";
     const operation = this.getNodeParameter("operation", 0) as string;
 
     for (let i = 0; i < items.length; i++) {
       try {
-        let responseData;
-
-        if (resource === "image") {
-          responseData = await image.execute.call(this, i, operation);
-        } else if (resource === "text") {
-          responseData = await text.execute.call(this, i, operation);
-        } else if (resource === "video") {
-          responseData = await video.execute.call(this, i, operation);
-        }
-
-        if (responseData) {
-          if (Array.isArray(responseData)) {
-            for (const item of responseData as INodeExecutionData[]) {
-              returnData.push({
-                ...item,
-                pairedItem: item.pairedItem ?? { item: i },
-              });
-            }
-          } else if (responseData.json !== undefined) {
-            // Already formatted as INodeExecutionData (has json/binary properties)
-            const itemData = responseData as INodeExecutionData;
-            returnData.push({
-              ...itemData,
-              pairedItem: itemData.pairedItem ?? { item: i },
-            });
-          } else {
-            returnData.push({
-              json: responseData,
-              pairedItem: { item: i },
-            });
+        if (resource === "model" && operation === "listModels") {
+          for (const model of await listModels(this, i)) {
+            result.push({ json: model, pairedItem: { item: i } });
           }
-        }
-      } catch (error) {
-        if (this.continueOnFail()) {
-          returnData.push({
-            json: { error: (error as Error).message },
-            pairedItem: { item: i },
-          });
           continue;
         }
-        throw error;
+        if (resource === "model" || !Object.prototype.hasOwnProperty.call(resources, resource)) {
+          invalid(this, i, "Unknown BytePlus resource or operation.");
+        }
+        const item = await resources[resource].execute.call(this, i, operation);
+        result.push({ ...item, pairedItem: { item: i } });
+      } catch (error) {
+        this.getExecutionCancelSignal?.()?.throwIfAborted();
+        if (!this.continueOnFail()) throw error;
+        result.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
       }
     }
-
-    return [returnData];
+    return [result];
   }
 }

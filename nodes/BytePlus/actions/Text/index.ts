@@ -1,39 +1,37 @@
-import type { INodeProperties } from 'n8n-workflow';
-import * as answerQuestion from './answerQuestion.operation';
+import type { IExecuteFunctions, INodeProperties } from "n8n-workflow";
+import { operations } from "../../fields";
+import { invalid } from "../../transport";
+import * as answerQuestion from "./answerQuestion.operation";
+import * as translate from "./translate.operation";
 
 export const description: INodeProperties[] = [
-	{
-		displayName: 'Operation',
-		name: 'operation',
-		type: 'options',
-		noDataExpression: true,
-		displayOptions: {
-			show: {
-				resource: ['text'],
-			},
-		},
-		options: [
-			{
-				name: 'Answer Question',
-				value: 'answerQuestion',
-				description: 'Send message to a model',
-				action: 'Message a model',
-			},
-		],
-		default: 'answerQuestion',
-	},
-	...answerQuestion.description,
+  operations("text", [
+    {
+      name: "Answer Question",
+      value: "answerQuestion",
+      description: "Send messages to the Chat API",
+      action: "Message a model",
+    },
+    {
+      name: "Create Response",
+      value: "createResponse",
+      description: "Use the Responses API with optional conversation state",
+      action: "Create a response",
+    },
+    {
+      name: "Translate",
+      value: "translate",
+      description: "Translate text with Seed Translation",
+      action: "Translate text",
+    },
+  ]),
+  ...answerQuestion.description,
+  ...translate.description,
 ];
 
-export { answerQuestion };
-
-export async function execute(
-	this: import('n8n-workflow').IExecuteFunctions,
-	index: number,
-	operation: string,
-) {
-	if (operation === 'answerQuestion') {
-		return await answerQuestion.execute.call(this, index);
-	}
-	throw new Error(`Unknown operation: ${operation}`);
+export async function execute(this: IExecuteFunctions, index: number, operation: string) {
+  if (operation === "translate") return { json: await translate.execute.call(this, index) };
+  if (operation !== "answerQuestion" && operation !== "createResponse")
+    invalid(this, index, "Unknown text operation.");
+  return { json: await answerQuestion.execute.call(this, index, operation === "createResponse") };
 }
