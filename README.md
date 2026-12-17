@@ -4,6 +4,8 @@ Use BytePlus ModelArk from n8n to generate text, images, video, audio and 3D ass
 
 ## Install and connect
 
+On **n8n Cloud**, an owner or admin can search for [BytePlus](https://n8n.io/integrations/byteplus/) in the node picker and install the verified integration. The version available in Cloud can lag behind npm while n8n reviews updates. Check the installed version before using a new operation.
+
 For a published release on a self-hosted n8n instance, open **Settings → Community Nodes → Install**, enter `n8n-nodes-byteplus`, review the package and install it. To try this checkout before publication, follow [Local development](#local-development).
 
 1. [Sign up for BytePlus](https://console.byteplus.com/auth/signup/?utm_source=SFCRM&utm_content=8a45f4d6-85ff-e67d-2f68-dd2be72ea3a5) if you need an account. The signup link includes the n8n sales invitation.
@@ -12,6 +14,16 @@ For a published release on a self-hosted n8n instance, open **Settings → Commu
 4. Connect a **Manual Trigger** to **BytePlus**, select **Model → List Models** and run it. This calls [GET /api/v3/models](https://docs.byteplus.com/en/docs/modelark/models-api) without submitting a generation. Check model access in the console before running inference, which may incur charges.
 
 Keep keys in the credential store. A workflow's execution history may contain prompts, generated media, signed download URLs and raw model responses.
+
+### Try a product concept image
+
+Download the [three-step Seedream workflow](https://github.com/bytedance-agent-architect/n8n-nodes-byteplus/raw/refs/heads/main/examples/seedream-product-concept.json) and select **Import from File** in a new workflow. The example uses the original version of the BytePlus node so it also works with package 0.2.1. It contains no API key or schedule.
+
+1. Open **Describe your product** and replace the mug with an object of your choice.
+2. In **Generate one image with Seedream**, select an Asia Pacific credential with Seedream 4.5 access.
+3. Select **Execute workflow** once. This sends one request for a 2048 × 2048 concept image and may incur charges. Save **Binary → data** from the last node. If only `imageUrl` is available, open it before the signed link expires.
+
+The image is an illustration. Verify real product details separately. To use BytePlus as an AI tool, explicitly connect it to an agent, select an operation and set cost limits appropriate to your account.
 
 ## Choose a model
 
@@ -111,6 +123,7 @@ npm ci
 npm run typecheck
 npm run lint
 npm test
+npm run scan
 ```
 
 `npm test` builds the package and runs offline tests using n8n parameter resolution and mocked HTTP responses. `npm run dev` watches TypeScript. To start a locally installed n8n editor with the compiled files, run
@@ -120,6 +133,12 @@ N8N_LISTEN_ADDRESS=127.0.0.1 N8N_CUSTOM_EXTENSIONS="$PWD/dist" n8n start
 ```
 
 Open [the local editor](http://localhost:5678). Restart n8n after rebuilding. Use `npm run build` followed by `npm pack` to create a local package.
+
+### Publishing a verified update
+
+Run the checks above from a clean checkout using Node.js 24. Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for the repository and `publish.yml`. Push the tested version change to `main`, then tag that commit with the exact package version without a leading `v`. The [publish workflow](.github/workflows/publish.yml) verifies the tag, runs the checks and uses GitHub Actions to publish with provenance. No npm token is needed.
+
+After publishing, confirm the remote scanner passes and follow the existing submission in the [n8n Creator Portal](https://creators.n8n.io/nodes). Check the version in Cloud before announcing availability.
 
 ## License
 

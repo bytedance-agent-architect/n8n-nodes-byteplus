@@ -1,0 +1,51 @@
+name: Publish BytePlus to npm
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'bytedance-agent-architect/n8n-nodes-byteplus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check the release tag and branch
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          test "$GITHUB_REF_NAME" = "$(node -p "require('./package.json').version")"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run scan
+      # In GitHub Actions, n8n-node release lints and builds, then publishes
+      # with npm provenance. Trusted publishing uses OIDC without an npm token.
+      - run: npm run release
+      - name: Check the published package and attested source
+        run: |
+          for delay in 0 15 30 60 120; do
+            sleep "$delay"
+            if ./node_modules/.bin/scan-community-package "n8n-nodes-byteplus@$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+          done
+          exit 1

@@ -1,5 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { getEventListeners } = require("node:events");
+const { NodeOperationError } = require("n8n-workflow");
 const { workflow, media } = require("./helpers.cjs");
 
 const image = { resource: "image", prompt: "Mountain" };
@@ -456,11 +458,42 @@ test("cancellation interrupts the poll delay even with Continue On Fail", async 
   const running = wf.run();
   setImmediate(() => controller.abort(new Error("Canceled by user")));
   await assert.rejects(running, /Canceled by user/);
+  assert.equal(getEventListeners(controller.signal, "abort").length, 0);
   assert.equal(wf.calls.length, 2);
   assert.equal(wf.calls[1].abortSignal, controller.signal);
   const stopped = workflow(video, [], { signal: controller.signal });
   await assert.rejects(stopped.run(), /Canceled by user/);
   assert.equal(stopped.calls.length, 0);
+});
+
+test("a completed poll releases the execution signal and submits only once", async () => {
+  const { signal } = new AbortController();
+  const wf = workflow(
+    { ...video, additionalOptions: { pollInterval: 1 } },
+    [created, { status: "running" }, completed],
+    { signal },
+  );
+  const [result] = await wf.run();
+  assert.equal(result.json.videoUrl, completed.content.video_url);
+  assert.deepEqual(
+    wf.calls.map((call) => call.method),
+    ["POST", "GET", "GET"],
+  );
+  assert.equal(getEventListeners(signal, "abort").length, 0);
+});
+
+test("unexpected credential failures have n8n item context", async () => {
+  const wf = workflow(image);
+  wf.ctx.getCredentials = async () => {
+    throw new Error("Missing account credential");
+  };
+  await assert.rejects(wf.run(), (error) => {
+    assert.ok(error instanceof NodeOperationError);
+    assert.equal(error.context.itemIndex, 0);
+    assert.match(error.message, /Missing account credential/);
+    return true;
+  });
+  assert.equal(wf.calls.length, 0);
 });
 
 test("the first usable binary is always data after an API or download failure", async () => {

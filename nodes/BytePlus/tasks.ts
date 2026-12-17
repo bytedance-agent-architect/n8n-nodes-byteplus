@@ -1,4 +1,5 @@
 import type { IDataObject, IExecuteFunctions, INodeProperties } from "n8n-workflow";
+import { sleep, sleepWithAbort } from "n8n-workflow";
 import { numberField } from "./fields";
 import { invalid, request } from "./transport";
 
@@ -113,21 +114,19 @@ export async function getTask(ctx: IExecuteFunctions, index: number, kind: TaskK
   return taskResult(ctx, index, kind, id, await fetchTask(ctx, index, id));
 }
 
-// A long-running task can poll hundreds of times. Remove the abort listener
-// after each delay, even when the workflow finishes without cancellation.
-function waitForPoll(milliseconds: number, signal?: AbortSignal) {
-  signal?.throwIfAborted();
-  return new Promise<void>((resolve, reject) => {
-    const abort = () => {
-      clearTimeout(timer);
-      reject(signal?.reason);
-    };
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", abort);
-      resolve();
-    }, milliseconds);
-    signal?.addEventListener("abort", abort, { once: true });
-  });
+// Older sleepWithAbort implementations retain the listener on a normal wake-up.
+// Give each sleep its own signal so a long task never accumulates listeners.
+async function waitForPoll(milliseconds: number, signal?: AbortSignal) {
+  if (!signal) return await sleep(milliseconds);
+  signal.throwIfAborted();
+  const delay = new AbortController();
+  const cancel = () => delay.abort(signal.reason);
+  signal.addEventListener("abort", cancel, { once: true });
+  try {
+    await sleepWithAbort(milliseconds, delay.signal);
+  } finally {
+    signal.removeEventListener("abort", cancel);
+  }
 }
 
 export async function submitTask(

@@ -4,7 +4,7 @@ import type {
   INodeType,
   INodeTypeDescription,
 } from "n8n-workflow";
-import { NodeConnectionTypes } from "n8n-workflow";
+import { NodeApiError, NodeConnectionTypes, NodeOperationError } from "n8n-workflow";
 
 import * as audio from "./actions/Audio";
 import * as embedding from "./actions/Embedding";
@@ -22,16 +22,15 @@ export class BytePlus implements INodeType {
   description: INodeTypeDescription = {
     displayName: "BytePlus",
     name: "bytePlus",
-    icon: "file:byteplus.svg",
+    icon: { light: "file:byteplus.svg", dark: "file:byteplus.svg" },
+    usableAsTool: true,
     group: ["transform"],
     version: [1, 2],
     defaultVersion: 2,
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
     description: "Generate text, images, videos, audio, 3D models and embeddings with BytePlus ModelArk",
     defaults: { name: "BytePlus" },
-    // eslint-disable-next-line n8n-nodes-base/node-class-description-inputs-wrong-regular-node
     inputs: [NodeConnectionTypes.Main],
-    // eslint-disable-next-line n8n-nodes-base/node-class-description-outputs-wrong
     outputs: [NodeConnectionTypes.Main],
     credentials: [
       {
@@ -104,8 +103,14 @@ export class BytePlus implements INodeType {
         result.push({ ...item, pairedItem: { item: i } });
       } catch (error) {
         this.getExecutionCancelSignal?.()?.throwIfAborted();
-        if (!this.continueOnFail()) throw error;
-        result.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
+        const failure =
+          error instanceof NodeApiError || error instanceof NodeOperationError
+            ? error
+            : new NodeOperationError(this.getNode(), error instanceof Error ? error : String(error), {
+                itemIndex: i,
+              });
+        if (!this.continueOnFail()) throw failure;
+        result.push({ json: { error: failure.message }, pairedItem: { item: i } });
       }
     }
     return [result];

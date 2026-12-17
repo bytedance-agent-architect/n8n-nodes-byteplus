@@ -13,6 +13,10 @@ const API_KEYS_URL = `https://console.byteplus.com/ark/region:ap-southeast-1/api
 export class BytePlusApi implements ICredentialType {
 	name = 'bytePlusApi';
 	displayName = 'BytePlus API';
+	icon = {
+		light: 'file:../nodes/BytePlus/byteplus.svg',
+		dark: 'file:../nodes/BytePlus/byteplus.svg',
+	} as const;
 	documentationUrl = 'https://docs.byteplus.com/en/docs/modelark/api-key';
 	properties: INodeProperties[] = [
 		{

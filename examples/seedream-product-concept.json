@@ -1,0 +1,106 @@
+{
+  "name": "Generate a product concept image from a one-line brief with BytePlus Seedream",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a9a9bea8-e005-48d8-afaa-556389019202",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -360,
+        112
+      ],
+      "name": "Start a single test"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a9a9bea8-e005-48d8-afaa-556389019210",
+              "name": "product",
+              "value": "a cobalt blue ceramic mug with a round handle",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a9a9bea8-e005-48d8-afaa-556389019203",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -88,
+        112
+      ],
+      "name": "Describe your product"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "generateImage",
+        "model": "seedream-4-5-251128",
+        "size": "2048x2048",
+        "prompt": "=Studio product concept for {{ $json.product }}. Show one unbranded object, fully in frame, against a warm white seamless background. Soft daylight from the left, realistic materials, a natural contact shadow and generous space around the object. No text, logos, people or props. Square composition.",
+        "additionalOptions": {
+          "responseFormat": "url",
+          "watermark": true
+        }
+      },
+      "id": "a9a9bea8-e005-48d8-afaa-556389019204",
+      "type": "n8n-nodes-byteplus.bytePlus",
+      "typeVersion": 1,
+      "position": [
+        184,
+        112
+      ],
+      "name": "Generate one image with Seedream",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "content": "## Turn one line into a product concept\n1. Install **BytePlus** in n8n and select a BytePlus credential in the last node. Use a ModelArk Asia Pacific key with Seedream 4.5 access.\n2. Change **product** in the middle node. Use a generic object, not a brand or private data.\n3. Click **Execute workflow** once. One image request may incur charges. Open the last node and look for **Binary → data**. Save the image before its URL expires.",
+        "width": 900,
+        "height": 220,
+        "color": 7
+      },
+      "id": "a9a9bea8-e005-48d8-afaa-556389019205",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -168
+      ],
+      "name": "Start here"
+    }
+  ],
+  "connections": {
+    "Start a single test": {
+      "main": [
+        [
+          {
+            "node": "Describe your product",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe your product": {
+      "main": [
+        [
+          {
+            "node": "Generate one image with Seedream",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

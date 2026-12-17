@@ -43,12 +43,16 @@ export const description: INodeProperties[] = [
       {
         displayName: "View",
         name: "items",
-        // Keep the view and source selectors above their dependent inputs.
-        // eslint-disable-next-line n8n-nodes-base/node-param-fixed-collection-type-unsorted-items
         values: [
-          { displayName: "View", name: "role", type: "options", default: "front_view", options: views },
           {
-            displayName: "Source",
+            displayName: "Camera View",
+            name: "role",
+            type: "options",
+            default: "front_view",
+            options: views,
+          },
+          {
+            displayName: "Image Source",
             name: "kind",
             type: "options",
             default: "binary",
@@ -69,7 +73,7 @@ export const description: INodeProperties[] = [
             description: "Incoming PNG, JPEG or WebP image, up to 10 MiB",
           },
           {
-            displayName: "File Name",
+            displayName: "Local File Name",
             name: "fileName",
             type: "string",
             default: "",
@@ -80,7 +84,7 @@ export const description: INodeProperties[] = [
               "Name of a local image you will put beside the JSON file when submitting. The node only exports the file name.",
           },
           {
-            displayName: "Image ID",
+            displayName: "Studio Image ID",
             name: "imageId",
             type: "string",
             default: "",
