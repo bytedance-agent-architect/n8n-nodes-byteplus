@@ -1,0 +1,236 @@
+{
+  "name": "Generate a product concept image from one line with BytePlus Seedream 5.5",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a9a9bea8-e005-48d8-afaa-556389019202",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        -16
+      ],
+      "name": "Start a single test"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a9a9bea8-e005-48d8-afaa-556389019210",
+              "name": "product",
+              "value": "a cobalt blue ceramic mug with a round handle",
+              "type": "string"
+            },
+            {
+              "id": "a9a9bea8-e005-48d8-afaa-556389019213",
+              "name": "scene",
+              "value": "catalog",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a9a9bea8-e005-48d8-afaa-556389019203",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -80,
+        -16
+      ],
+      "name": "Describe your product"
+    },
+    {
+      "id": "a9a9bea8-e005-48d8-afaa-556389019215",
+      "name": "Is the brief ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        144,
+        -16
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a9a9bea8-e005-48d8-afaa-556389019217",
+              "leftValue": "={{ ($json.product ?? '').trim().length > 0 && ($json.product ?? '').trim().length <= 240 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "a9a9bea8-e005-48d8-afaa-556389019218",
+              "leftValue": "={{ ['catalog', 'lifestyle'].includes(($json.scene ?? '').trim().toLowerCase()) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "generateImage",
+        "model": "custom",
+        "size": "2048x2048",
+        "prompt": "=Create a single square product concept photograph of {{ $json.product.trim() }}. {{ $json.scene.trim().toLowerCase() === 'catalog' ? 'Catalog shot. Center the whole product on a warm white seamless background. Use a softbox to the left, natural contact shadow and generous even margins. No props.' : 'Lifestyle shot. Place the product on a light oak tabletop beside a sunlit window, with a softly blurred neutral home interior and warm morning light. Keep the product in focus on the right, with clear space on the left for future copy.' }} Show one unbranded object, fully in frame, with realistic proportions and material texture. No writing, labels, logos, people, inset images or borders.",
+        "additionalOptions": {
+          "responseFormat": "url",
+          "watermark": true
+        },
+        "customModel": "dola-seedream-5-5-261028"
+      },
+      "id": "a9a9bea8-e005-48d8-afaa-556389019204",
+      "type": "n8n-nodes-byteplus.bytePlus",
+      "typeVersion": 1,
+      "position": [
+        512,
+        -176
+      ],
+      "name": "Generate one image with Seedream",
+      "retryOnFail": false
+    },
+    {
+      "id": "a9a9bea8-e005-48d8-afaa-556389019216",
+      "name": "Explain how to fix the brief",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        512,
+        224
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "No image requested. In Describe your product, enter a product description of 1–240 characters and set scene to catalog or lifestyle."
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Product concepts with Seedream 5.5\n\n### How it works\nCompare a product idea in two settings before a photo shoot. Each manual run checks one brief and requests one 2048 × 2048 concept image. An invalid brief stops before the paid step.\n\n### Setup\n1. Ask your n8n owner or admin to [install BytePlus](https://n8n.io/integrations/byteplus/). This uses `n8n-nodes-byteplus` with node version 1. Tested on n8n 2.9.4 with packages 0.2.1 and 0.3.1.\n2. Open **Generate one image with Seedream**. Select a BytePlus API credential for Asia Pacific with access to Seedream 5.5. Keep the custom model ID.\n3. In **Describe your product**, enter 1–240 characters in **product** and set **scene** to **catalog** or **lifestyle**.\n4. Select **Execute workflow** once. Each valid run may incur a charge. If access fails, check the key region and model activation before retrying.\n\n### Customization\nTry a green enamel kettle. Change just the scene to compare compositions. Use generic briefs without private details. Check real product features against photographs.",
+        "height": 816,
+        "width": 560,
+        "color": 1
+      },
+      "id": "a9a9bea8-e005-48d8-afaa-556389019205",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1008,
+        -384
+      ],
+      "name": "Read this first"
+    },
+    {
+      "id": "a9a9bea8-e005-48d8-afaa-556389019225",
+      "name": "Prepare and validate the brief",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        -176
+      ],
+      "parameters": {
+        "content": "## Prepare and check the brief\nUse **catalog** for a white backdrop or **lifestyle** for a sunny oak table with room for copy. The workflow checks both fields before sending anything.",
+        "width": 704,
+        "height": 416,
+        "color": 7
+      }
+    },
+    {
+      "id": "a9a9bea8-e005-48d8-afaa-556389019226",
+      "name": "Save the concept image",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        384,
+        -368
+      ],
+      "parameters": {
+        "content": "## Save the image\nDownload **Binary → data** from the image node. If only **imageUrl** is available, open it before the link expires.",
+        "width": 368,
+        "height": 384,
+        "color": 7
+      }
+    },
+    {
+      "id": "a9a9bea8-e005-48d8-afaa-556389019228",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "Correct an invalid brief",
+      "position": [
+        384,
+        48
+      ],
+      "parameters": {
+        "content": "## Fix an invalid brief\nNo image request was sent. Check the product length and scene name, then run the workflow again.",
+        "width": 368,
+        "height": 368,
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "Start a single test": {
+      "main": [
+        [
+          {
+            "node": "Describe your product",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe your product": {
+      "main": [
+        [
+          {
+            "node": "Is the brief ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is the brief ready?": {
+      "main": [
+        [
+          {
+            "node": "Generate one image with Seedream",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Explain how to fix the brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
