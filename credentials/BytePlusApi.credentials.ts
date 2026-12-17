@@ -4,11 +4,8 @@ import type {
 	ICredentialType,
 	INodeProperties,
 } from 'n8n-workflow';
+import { apiKeysLink, signUpLink } from '../nodes/BytePlus/accountLinks';
 import { apHost, euHost } from '../nodes/BytePlus/regions';
-
-const SALES_INVITATION = 'utm_source=SFCRM&utm_content=8a45f4d6-85ff-e67d-2f68-dd2be72ea3a5';
-const REGISTRATION_URL = `https://console.byteplus.com/auth/signup/?${SALES_INVITATION}`;
-const API_KEYS_URL = `https://console.byteplus.com/ark/region:ap-southeast-1/apiKey?${SALES_INVITATION}`;
 
 export class BytePlusApi implements ICredentialType {
 	name = 'bytePlusApi';
@@ -20,7 +17,7 @@ export class BytePlusApi implements ICredentialType {
 	documentationUrl = 'https://docs.byteplus.com/en/docs/modelark/api-key';
 	properties: INodeProperties[] = [
 		{
-			displayName: `New to BytePlus? <a href="${REGISTRATION_URL}" target="_blank" rel="noopener noreferrer">Sign up for BytePlus</a>. Already registered? <a href="${API_KEYS_URL}" target="_blank" rel="noopener noreferrer">Open ModelArk API keys</a>.`,
+			displayName: `No account? ${signUpLink} · Already registered? ${apiKeysLink}`,
 			name: 'registrationNotice',
 			type: 'notice',
 			default: '',

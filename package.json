@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-byteplus",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "BytePlus ModelArk for n8n. Generate text, images, video, audio and 3D models, create multimodal embeddings and discover available models.",
   "keywords": [
     "n8n-community-node-package",

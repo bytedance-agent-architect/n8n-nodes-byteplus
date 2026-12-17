@@ -8,7 +8,10 @@ On **n8n Cloud**, an owner or admin can search for [BytePlus](https://n8n.io/int
 
 For a published release on a self-hosted n8n instance, open **Settings → Community Nodes → Install**, enter `n8n-nodes-byteplus`, review the package and install it. To try this checkout before publication, follow [Local development](#local-development).
 
-1. [Sign up for BytePlus](https://console.byteplus.com/auth/signup/?utm_source=SFCRM&utm_content=8a45f4d6-85ff-e67d-2f68-dd2be72ea3a5) if you need an account. The signup link includes the n8n sales invitation.
+1. [Sign up for BytePlus](https://console.byteplus.com/auth/signup/?utm_source=SFCRM&utm_content=8a45f4d6-85ff-e67d-2f68-dd2be72ea3a5) if you need an account. This link includes the n8n sales invitation.
+   - On 0.3.2, **Sign up for BytePlus** appears below **Connect to BytePlus**.
+   - On 0.3.1, select **Connect to BytePlus** to find it above **Region**.
+   - On 0.2.1, use the signup link here. The credential window only links to API keys.
 2. Open [ModelArk API keys](https://console.byteplus.com/ark/region:ap-southeast-1/apiKey?utm_source=SFCRM&utm_content=8a45f4d6-85ff-e67d-2f68-dd2be72ea3a5), select your region and [create an API key](https://docs.byteplus.com/en/docs/modelark/api-key).
 3. In n8n, create a **BytePlus API** credential. Select the same region and enter the key. Existing credentials default to Asia Pacific (Johor). Europe (Dublin) has a smaller model selection. Keys, activation and endpoints are [region-specific](https://docs.byteplus.com/en/docs/modelark/region-availability).
 4. Connect a **Manual Trigger** to **BytePlus**, select **Model → List Models** and run it. This calls [GET /api/v3/models](https://docs.byteplus.com/en/docs/modelark/models-api) without submitting a generation. Check model access in the console before running inference, which may incur charges.

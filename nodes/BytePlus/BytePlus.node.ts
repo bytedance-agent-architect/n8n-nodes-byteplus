@@ -6,6 +6,7 @@ import type {
 } from "n8n-workflow";
 import { NodeApiError, NodeConnectionTypes, NodeOperationError } from "n8n-workflow";
 
+import { signUpLink } from "./accountLinks";
 import * as audio from "./actions/Audio";
 import * as embedding from "./actions/Embedding";
 import * as image from "./actions/Image";
@@ -17,6 +18,7 @@ import { getModels, listModels, type Resource } from "./models";
 import { invalid } from "./transport";
 
 const resources = { audio, embedding, image, text, threeD, video };
+const connectionDisplayOptions = { hide: { operation: ["prepareSeed3D"] } };
 
 export class BytePlus implements INodeType {
   description: INodeTypeDescription = {
@@ -36,10 +38,17 @@ export class BytePlus implements INodeType {
       {
         name: "bytePlusApi",
         required: true,
-        displayOptions: { hide: { operation: ["prepareSeed3D"] } },
+        displayOptions: connectionDisplayOptions,
       },
     ],
     properties: [
+      {
+        displayName: `No account? ${signUpLink}`,
+        name: "accountNotice",
+        type: "notice",
+        default: "",
+        displayOptions: connectionDisplayOptions,
+      },
       {
         displayName: "Resource",
         name: "resource",
