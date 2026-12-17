@@ -1,9 +1,12 @@
 name: Publish BytePlus to npm
+run-name: ${{ github.event_name == 'workflow_dispatch' && 'Verify published BytePlus package' || format('Publish BytePlus {0}', github.ref_name) }}
 
 on:
   push:
     tags:
       - '[0-9]+.[0-9]+.[0-9]+'
+  # A manual run only checks the already published version in package.json.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,7 +17,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'bytedance-agent-architect/n8n-nodes-byteplus'
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'bytedance-agent-architect/n8n-nodes-byteplus'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -40,11 +43,31 @@ jobs:
       # In GitHub Actions, n8n-node release lints and builds, then publishes
       # with npm provenance. Trusted publishing uses OIDC without an npm token.
       - run: npm run release
+
+  verify:
+    needs: publish
+    if: "!cancelled() && (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check the published package and attested source
         run: |
-          for delay in 0 15 30 60 120; do
+          version="$(node -p "require('./package.json').version")"
+          # The registry can advertise a new version while a cached 404 still
+          # hides its tarball for five minutes. Retry only the read-only scan.
+          for delay in 0 30 60 120 150 120 180; do
             sleep "$delay"
-            if ./node_modules/.bin/scan-community-package "n8n-nodes-byteplus@$GITHUB_REF_NAME"; then
+            if ./node_modules/.bin/scan-community-package "n8n-nodes-byteplus@$version"; then
               exit 0
             fi
           done
